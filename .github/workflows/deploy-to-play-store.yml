@@ -17,6 +17,8 @@ jobs:
     outputs:
       version: ${{ steps.resolve.outputs.version }}
     steps:
+      - uses: actions/checkout@v6
+
       - name: Resolve version
         id: resolve
         env:
@@ -24,7 +26,10 @@ jobs:
         run: |
           VERSION="${{ inputs.version }}"
           if [ "$VERSION" = "latest" ]; then
-            VERSION=$(gh release list --limit 1 --json tagName --jq '.[0].tagName' | sed 's/^v//')
+            VERSION=$(gh release view --json tagName --jq '.tagName' 2>/dev/null | sed 's/^v//' || echo "")
+            if [ -z "$VERSION" ]; then
+              VERSION=$(cat VERSION | tr -d '[:space:]')
+            fi
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
