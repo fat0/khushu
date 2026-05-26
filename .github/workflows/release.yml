@@ -72,7 +72,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           VERSION="${{ needs.check-version.outputs.version }}"
-          BUILD=$(( $(gh release list --json tagName --jq 'length') + 1 ))
+          BUILD=$(date +%s)
           flutter build appbundle --release \
             --build-name="$VERSION" \
             --build-number="$BUILD" \
