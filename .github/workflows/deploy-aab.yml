@@ -1,0 +1,40 @@
+name: Deploy AAB to Play Store
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: 'Version to deploy (e.g. 1.3.0)'
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - run: gh release download "v${{ inputs.version }}" --pattern "*.aab" --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+
+      - name: Deploy to Play Store (closed testing alpha)
+        env:
+          PLAY_STORE_KEY: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          AAB=$(ls *.aab | head -1)
+          echo "Deploying: $AAB"
+          gem install fastlane
+          echo "$PLAY_STORE_KEY" > /tmp/play-store-key.json
+          fastlane supply \
+            --aab "$AAB" \
+            --track alpha \
+            --package_name dev.khushu \
+            --json_key /tmp/play-store-key.json \
+            --skip_upload_metadata \
+            --skip_upload_images \
+            --skip_upload_screenshots
