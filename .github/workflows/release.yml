@@ -97,13 +97,13 @@ jobs:
             --notes-file CHANGELOG.md \
             "khushu-v${{ needs.check-version.outputs.version }}.aab"
 
-      - name: Deploy to Play Store (internal testing)
+      - name: Deploy to Play Store (closed testing alpha)
         run: |
           gem install fastlane
           echo '${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}' > /tmp/play-store-key.json
           fastlane supply \
             --aab build/app/outputs/bundle/release/app-release.aab \
-            --track internal \
+            --track alpha \
             --package_name dev.khushu \
             --json_key /tmp/play-store-key.json \
             --skip_upload_metadata \
