@@ -4,6 +4,24 @@ All notable changes to Khushu will be documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] — 2026-05-26
+
+### Added
+- Offline city search with 33k bundled cities — works without any internet
+- Qibla compass: permission handling with system settings deep link for denied access
+- Lifecycle observer on Qibla screen to retry after returning from system settings
+- Permission settings platform channel (Android)
+- AppInfo helper for version display
+
+### Fixed
+- Offline prayer times showing wrong hours when device in different timezone (adhan-dart UTC times now converted to target location timezone)
+- Qibla infinite spinner on permission timeout (500ms timeout on checkPermission)
+
+### Changed
+- Prayer times provider: cache-first with background API refresh for instant loading
+- City search (both Settings and first-launch dialog): try bundled cities first, fall back to geocoding API
+- Release CI passes APP_VERSION/APP_BUILD_NUMBER via dart-define
+
 ## [1.2.1] — 2026-05-26
 
 ### Added
