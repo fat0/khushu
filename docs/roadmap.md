@@ -26,24 +26,31 @@
 - Security: Dependabot, gitleaks, Trivy, CodeQL
 
 ### v1.2.0 — April 2026
-- Qibla compass with live magnetometer bearing (flutter_qiblah)
+- Qibla compass with live magnetometer bearing via flutter_qiblah
 - Dual-arrow compass: red north needle + sage green Qibla arrow with 3D Ka'bah at center
-- Ka'bah icon button on prayer times screen
-- Calibration overlay with figure-8 illustration
-- Static bearing fallback for devices without magnetometer
+- Ka'bah icon button on prayer times screen (bottom-left) to launch compass
+- Calibration overlay with figure-8 illustration when sensor accuracy is low
+- Manual calibrate button always available on compass screen
+- Static bearing fallback (degrees + direction) for devices without magnetometer
 - Offline prayer time calculation via adhan-dart (API → offline → error fallback)
-- Android SDK bumps (compileSdk 36, minSdk 23, AGP 8.9.1)
+
+### Changed
+- Android compileSdk bumped to 36, minSdk to 23, AGP to 8.9.1
+
+### v1.2.1 — May 2026
+- Full-screen crosshair lines on Qibla compass screen
+- Git worktrees workflow documented
+- Shows app version number in Settings
+- 12-hour clock format toggle (AM/PM) in Settings for prayer times display
 
 ## In Progress
 - Play Store: 12 testers needed for 14 days → production access
 - Fastlane auto-deploy to Play Store (blocked by draft app status)
 
 ## Next Up
-1. Hijri calendar — Islamic date display
-2. 12-hour clock format (AM/PM) — toggle in settings for prayer times display
-3. Adhan audio improvements — trim dua from recordings, add Al Aqsa/Makkah options (licensing needed), user selection
-4. Multi-language support (Arabic, English, Urdu, Turkish, French)
-5. In-app donations
+1. Adhan audio improvements — trim dua from recordings, add Al Aqsa/Makkah options (licensing needed), user selection
+2. Multi-language support (Arabic, English, Urdu, Turkish, French)
+3. In-app donations
 
 ## Design Decisions
 - **Framework:** Flutter (Dart) — cross-platform Android & iOS

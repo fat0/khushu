@@ -35,11 +35,37 @@ class _CrosshairPainter extends CustomPainter {
   bool shouldRepaint(_CrosshairPainter old) => old.isDark != isDark;
 }
 
-class QiblaScreen extends ConsumerWidget {
+class QiblaScreen extends ConsumerStatefulWidget {
   const QiblaScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<QiblaScreen> createState() => _QiblaScreenState();
+}
+
+class _QiblaScreenState extends ConsumerState<QiblaScreen>
+    with WidgetsBindingObserver {
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
+    if (lifecycle == AppLifecycleState.resumed) {
+      ref.read(qiblaProvider.notifier).retryAfterSettings();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(qiblaProvider);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -69,6 +95,10 @@ class QiblaScreen extends ConsumerWidget {
           ),
           if (state.isLoading)
             const Center(child: CircularProgressIndicator())
+          else if (state.needsLocationPermission)
+            _LocationPermissionPrompt(
+              onGrant: () => ref.read(qiblaProvider.notifier).requestLocationPermission(),
+            )
           else if (!state.hasMagnetometer)
             StaticBearing(
               bearing: state.staticBearing!,
@@ -106,6 +136,60 @@ class QiblaScreen extends ConsumerWidget {
                   ref.read(qiblaProvider.notifier).dismissCalibration(),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _LocationPermissionPrompt extends StatelessWidget {
+  final VoidCallback onGrant;
+  const _LocationPermissionPrompt({required this.onGrant});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.location_off,
+              size: 64,
+              color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Location access needed',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: isDark ? AppColors.sage : AppColors.deepGreen,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'The Qibla compass needs your location to calculate the correct direction.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
+              ),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: onGrant,
+              icon: const Icon(Icons.my_location, size: 18),
+              label: const Text('Enable Location'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.sage,
+                foregroundColor: AppColors.cream,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

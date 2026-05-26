@@ -62,4 +62,17 @@ class TimezoneUtil {
       return DateTime(now.year, now.month, now.day, hour, minute);
     }
   }
+
+  /// Convert a UTC DateTime to the target timezone.
+  /// Falls back to device local time if timezone lookup fails.
+  static DateTime utcToZone(double latitude, double longitude, DateTime utcDateTime) {
+    try {
+      final tzName = tzmap.latLngToTimezoneString(latitude, longitude);
+      final location = _getLocation(tzName);
+      return tz.TZDateTime.from(utcDateTime, location);
+    } catch (e) {
+      DebugLog.info('[TZ] utcToZone FAILED for ($latitude, $longitude): $e');
+      return utcDateTime.toLocal();
+    }
+  }
 }

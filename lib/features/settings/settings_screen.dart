@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/app_info.dart';
 import '../../core/location/location_service.dart';
+import '../../core/location/bundled_city_service.dart';
+import '../../core/location/city_picker.dart';
 import '../../core/location/region_detector.dart';
 import '../../core/models/user_settings.dart';
 import '../../core/theme/app_colors.dart';
@@ -44,42 +47,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           // Fiqh
           const _SectionHeader('Fiqh (Juristic Method)'),
           const SizedBox(height: 8),
-          ...Fiqh.values.map((t) => _FiqhTile(
-                fiqh: t,
-                isSelected: settings.fiqh == t,
-                isDark: isDark,
-                onTap: () => ref.read(settingsProvider.notifier).setFiqh(t),
-              )),
+          _SettingsDropdown<Fiqh>(
+            value: settings.fiqh,
+            isDark: isDark,
+            items: {
+              Fiqh.sunni: "Sunni (Maliki, Hanafi, Hanbali, Shafi'i)",
+              Fiqh.jafari: 'Shia (Ja\'fari)',
+            },
+            onChanged: (v) => ref.read(settingsProvider.notifier).setFiqh(v),
+          ),
 
           const SizedBox(height: 24),
 
           // Calculation Method
           const _SectionHeader('Calculation Method'),
           const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<int>(
-                value: settings.apiMethod,
-                isExpanded: true,
-                dropdownColor: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: isDark ? AppColors.sage : AppColors.deepGreen,
-                ),
-                items: _methods.entries.map((e) => DropdownMenuItem<int>(
-                  value: e.key,
-                  child: Text(e.value),
-                )).toList(),
-                onChanged: (v) {
-                  if (v != null) ref.read(settingsProvider.notifier).setMethodId(v);
-                },
-              ),
-            ),
+          _SettingsDropdown<int>(
+            value: settings.apiMethod,
+            isDark: isDark,
+            items: _methods,
+            onChanged: (v) => ref.read(settingsProvider.notifier).setMethodId(v),
           ),
 
           const SizedBox(height: 24),
@@ -174,12 +161,51 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           // Calendar
           const _SectionHeader('Calendar'),
           const SizedBox(height: 8),
-          ...CalendarType.values.map((t) => _CalendarTile(
-                calendarType: t,
-                isSelected: settings.calendarType == t,
-                isDark: isDark,
-                onTap: () => ref.read(settingsProvider.notifier).setCalendarType(t),
-              )),
+          _SettingsDropdown<CalendarType>(
+            value: settings.calendarType,
+            isDark: isDark,
+            items: {
+              CalendarType.gregorian: 'Gregorian',
+              CalendarType.hijri: 'Hijri (Islamic)',
+            },
+            onChanged: (v) => ref.read(settingsProvider.notifier).setCalendarType(v),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Time Format
+          const _SectionHeader('Time Format'),
+          const SizedBox(height: 8),
+          Material(
+            color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Use 24-hour format',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: isDark ? AppColors.sage : AppColors.deepGreen,
+                      ),
+                    ),
+                  ),
+                  Switch(
+                    value: !settings.use12HourFormat,
+                    onChanged: (v) => ref.read(settingsProvider.notifier).setUse12HourFormat(!v),
+                    activeColor: AppColors.sage,
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // App Version
+          const _AppVersionTile(),
         ],
       ),
     );
@@ -188,6 +214,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _searchCity() async {
     final query = _cityController.text.trim();
     if (query.isEmpty) return;
+
+    // Try bundled cities first (offline)
+    final bundled = await BundledCityService.search(query);
+    if (bundled.isNotEmpty) {
+      final result = await pickCity(context, bundled);
+      if (result == null) return;
+      final method =
+          RegionDetector.detectMethod(result.latitude, result.longitude);
+      ref
+          .read(settingsProvider.notifier)
+          .setLocation(result.latitude, result.longitude, result.name);
+      ref.read(settingsProvider.notifier).setMethodId(method);
+      _cityController.clear();
+      return;
+    }
+
+    // Fall back to internet geocoding API
     final result = await LocationService.searchCity(query);
     if (result != null) {
       final method =
@@ -237,110 +280,68 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _FiqhTile extends StatelessWidget {
-  final Fiqh fiqh;
-  final bool isSelected;
+class _SettingsDropdown<T> extends StatelessWidget {
+  final T value;
   final bool isDark;
-  final VoidCallback onTap;
+  final Map<T, String> items;
+  final ValueChanged<T> onChanged;
 
-  const _FiqhTile({
-    required this.fiqh,
-    required this.isSelected,
+  const _SettingsDropdown({
+    required this.value,
     required this.isDark,
-    required this.onTap,
+    required this.items,
+    required this.onChanged,
   });
-
-  String get _label => switch (fiqh) {
-        Fiqh.sunni => 'Sunni (Maliki, Hanafi, Hanbali, Shafi\'i)',
-        Fiqh.jafari => 'Shia (Ja\'fari)',
-      };
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Material(
-        color: isSelected
-            ? (isDark ? AppColors.highlightDark : AppColors.highlightLight)
-            : (isDark ? AppColors.darkSurface : AppColors.lightSurface),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                Text(
-                  _label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                    color: isDark ? AppColors.sage : AppColors.deepGreen,
-                  ),
-                ),
-                const Spacer(),
-                if (isSelected)
-                  const Icon(Icons.check, color: AppColors.sage, size: 18),
-              ],
-            ),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<T>(
+          value: value,
+          isExpanded: true,
+          dropdownColor: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+          style: TextStyle(
+            fontSize: 14,
+            color: isDark ? AppColors.sage : AppColors.deepGreen,
           ),
+          items: items.entries.map((e) => DropdownMenuItem<T>(
+            value: e.key,
+            child: Text(e.value),
+          )).toList(),
+          onChanged: (v) {
+            if (v != null) onChanged(v);
+          },
         ),
       ),
     );
   }
 }
 
-class _CalendarTile extends StatelessWidget {
-  final CalendarType calendarType;
-  final bool isSelected;
-  final bool isDark;
-  final VoidCallback onTap;
-
-  const _CalendarTile({
-    required this.calendarType,
-    required this.isSelected,
-    required this.isDark,
-    required this.onTap,
-  });
-
-  String get _label => switch (calendarType) {
-        CalendarType.gregorian => 'Gregorian',
-        CalendarType.hijri => 'Hijri (Islamic)',
-      };
+class _AppVersionTile extends StatelessWidget {
+  const _AppVersionTile();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Material(
-        color: isSelected
-            ? (isDark ? AppColors.highlightDark : AppColors.highlightLight)
-            : (isDark ? AppColors.darkSurface : AppColors.lightSurface),
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                Text(
-                  _label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                    color: isDark ? AppColors.sage : AppColors.deepGreen,
-                  ),
-                ),
-                const Spacer(),
-                if (isSelected)
-                  const Icon(Icons.check, color: AppColors.sage, size: 18),
-              ],
-            ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Divider(color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary),
+        const SizedBox(height: 8),
+        Text(
+          AppInfo.displayVersion,
+          style: TextStyle(
+            fontSize: 12,
+            color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
           ),
         ),
-      ),
+      ],
     );
   }
 }

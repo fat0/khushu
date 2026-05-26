@@ -8,12 +8,14 @@ class PrayerTimesList extends StatefulWidget {
   final PrayerTimes prayerTimes;
   final String currentPrayerName;
   final Fiqh fiqh;
+  final bool use12HourFormat;
 
   const PrayerTimesList({
     super.key,
     required this.prayerTimes,
     required this.currentPrayerName,
     required this.fiqh,
+    this.use12HourFormat = true,
   });
 
   @override
@@ -39,6 +41,7 @@ class _PrayerTimesListState extends State<PrayerTimesList> {
             isHighlighted: isHighlighted,
             isExpanded: _expandedPrayer == entry.name,
             rakatInfo: rakatInfo,
+            use12HourFormat: widget.use12HourFormat,
             onTap: () {
               setState(() {
                 _expandedPrayer =

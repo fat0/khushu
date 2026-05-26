@@ -19,6 +19,7 @@ class UserSettings {
   final bool onboardingComplete;
   final Map<String, NotificationType> notificationTypes;
   final CalendarType calendarType;
+  final bool use12HourFormat;
 
   const UserSettings({
     this.fiqh = Fiqh.sunni,
@@ -29,6 +30,7 @@ class UserSettings {
     this.onboardingComplete = false,
     this.notificationTypes = const {},
     this.calendarType = CalendarType.gregorian,
+    this.use12HourFormat = true,
   });
 
   NotificationType notificationFor(String prayerName) {
@@ -50,6 +52,7 @@ class UserSettings {
     bool? onboardingComplete,
     Map<String, NotificationType>? notificationTypes,
     CalendarType? calendarType,
+    bool? use12HourFormat,
   }) {
     return UserSettings(
       fiqh: fiqh ?? this.fiqh,
@@ -60,6 +63,7 @@ class UserSettings {
       onboardingComplete: onboardingComplete ?? this.onboardingComplete,
       notificationTypes: notificationTypes ?? this.notificationTypes,
       calendarType: calendarType ?? this.calendarType,
+      use12HourFormat: use12HourFormat ?? this.use12HourFormat,
     );
   }
 
@@ -74,6 +78,7 @@ class UserSettings {
           (key, value) => MapEntry(key, value.index),
         ),
         'calendarType': calendarType.index,
+        'use12HourFormat': use12HourFormat,
       };
 
   factory UserSettings.fromJson(Map<String, dynamic> json) {
@@ -111,6 +116,7 @@ class UserSettings {
       onboardingComplete: json['onboardingComplete'] as bool? ?? false,
       notificationTypes: notificationTypes,
       calendarType: calendarType,
+      use12HourFormat: json['use12HourFormat'] as bool? ?? true,
     );
   }
 }

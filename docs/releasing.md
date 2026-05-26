@@ -40,13 +40,13 @@ When VERSION changes on main, GitHub Actions automatically:
 - Syncs version to pubspec.yaml
 - Builds a signed AAB
 - Creates a GitHub Release with the AAB attached
-- Deploys to Play Store internal testing via Fastlane
+- Deploys to Play Store closed testing (alpha track) via Fastlane
 
 ### 4. Promote to production
 
-After verifying on internal testing:
+After verifying on closed testing:
 1. Go to [Google Play Console](https://play.google.com/console)
-2. Select Khushu → **Internal testing**
+2. Select Khushu → **Closed testing (alpha)**
 3. Click **Promote release** → **Production**
 4. Review and roll out
 
