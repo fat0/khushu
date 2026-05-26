@@ -172,6 +172,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const SizedBox(height: 24),
 
+          // Calendar
+          const _SectionHeader('Calendar'),
+          const SizedBox(height: 8),
+          ...CalendarType.values.map((t) => _CalendarTile(
+                calendarType: t,
+                isSelected: settings.calendarType == t,
+                isDark: isDark,
+                onTap: () => ref.read(settingsProvider.notifier).setCalendarType(t),
+              )),
+
+          const SizedBox(height: 24),
+
           // Time Format
           const _SectionHeader('Time Format'),
           const SizedBox(height: 8),
@@ -205,18 +217,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           // App Version
           const _AppVersionTile(),
-
-          const SizedBox(height: 24),
-
-          // Calendar
-          const _SectionHeader('Calendar'),
-          const SizedBox(height: 8),
-          ...CalendarType.values.map((t) => _CalendarTile(
-                calendarType: t,
-                isSelected: settings.calendarType == t,
-                isDark: isDark,
-                onTap: () => ref.read(settingsProvider.notifier).setCalendarType(t),
-              )),
         ],
       ),
     );
