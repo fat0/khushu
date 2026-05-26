@@ -66,6 +66,7 @@ jobs:
 
       - name: Build signed AAB
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           KEYSTORE_PATH: /tmp/khushu-release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
