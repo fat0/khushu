@@ -102,7 +102,7 @@ jobs:
         run: rm -f /tmp/khushu-release.jks
 
   deploy:
-    needs: build-and-deploy
+    needs: [check-version, build-and-deploy]
     if: success()
     uses: ./.github/workflows/deploy-aab.yml
     with:
