@@ -4,9 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'GitHub Release tag to deploy (e.g. v1.3.0)'
+        description: 'Release tag (e.g. v1.3.0) or "latest"'
         required: true
         type: string
+        default: latest
 
 jobs:
   deploy:
@@ -16,9 +17,16 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - run: gh release download "${{ inputs.release_tag }}" --pattern "*.aab" --clobber
+      - name: Resolve tag and download AAB
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ inputs.release_tag }}"
+          if [ "$TAG" = "latest" ]; then
+            TAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName')
+          fi
+          echo "Deploying tag: $TAG"
+          gh release download "$TAG" --pattern "*.aab" --clobber
 
       - uses: ruby/setup-ruby@v1
         with:
