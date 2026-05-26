@@ -170,6 +170,7 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
                         prayerTimes: times,
                         currentPrayerName: currentName,
                         fiqh: settings.fiqh,
+                        use12HourFormat: settings.use12HourFormat,
                       ),
                     ],
                   ),

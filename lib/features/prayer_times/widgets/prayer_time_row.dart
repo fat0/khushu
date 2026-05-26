@@ -9,6 +9,7 @@ class PrayerTimeRow extends StatelessWidget {
   final bool isExpanded;
   final RakatInfo? rakatInfo;
   final VoidCallback? onTap;
+  final bool use12HourFormat;
 
   const PrayerTimeRow({
     super.key,
@@ -17,7 +18,19 @@ class PrayerTimeRow extends StatelessWidget {
     this.isExpanded = false,
     this.rakatInfo,
     this.onTap,
+    this.use12HourFormat = true,
   });
+
+  String _formatTime(String hhmm) {
+    if (!use12HourFormat) return hhmm;
+    final parts = hhmm.split(':');
+    if (parts.length != 2) return hhmm;
+    final hour = int.tryParse(parts[0]) ?? 0;
+    final minute = parts[1];
+    final period = hour >= 12 ? 'PM' : 'AM';
+    final hour12 = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
+    return '$hour12:$minute $period';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +97,7 @@ class PrayerTimeRow extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    entry.time,
+                    _formatTime(entry.time),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -110,7 +123,7 @@ class PrayerTimeRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      entry.secondaryTime!,
+                      _formatTime(entry.secondaryTime!),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,

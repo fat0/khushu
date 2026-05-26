@@ -172,6 +172,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const SizedBox(height: 24),
 
+          // Time Format
+          const _SectionHeader('Time Format'),
+          const SizedBox(height: 8),
+          Material(
+            color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Use 12-hour format (AM/PM)',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: isDark ? AppColors.sage : AppColors.deepGreen,
+                      ),
+                    ),
+                  ),
+                  Switch(
+                    value: settings.use12HourFormat,
+                    onChanged: (v) => ref.read(settingsProvider.notifier).setUse12HourFormat(v),
+                    activeColor: AppColors.sage,
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
           // App Version
           const _AppVersionTile(),
 

@@ -41,6 +41,11 @@ class SettingsNotifier extends StateNotifier<UserSettings> {
     await HiveService.saveSettings(state);
   }
 
+  Future<void> setUse12HourFormat(bool value) async {
+    state = state.copyWith(use12HourFormat: value);
+    await HiveService.saveSettings(state);
+  }
+
 }
 
 final settingsProvider =
