@@ -27,7 +27,9 @@ class PrayerTimesNotifier extends AsyncNotifier<PrayerTimes> {
       throw Exception('Location not set');
     }
 
-    // Listen for connectivity changes — auto-refresh when connection changes
+    final today = DateTime.now();
+
+    // Listen for connectivity changes
     _connectivitySub?.cancel();
     _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
       final hasConnection = results.any((r) => r != ConnectivityResult.none);
@@ -35,11 +37,9 @@ class PrayerTimesNotifier extends AsyncNotifier<PrayerTimes> {
       if (currentState == null) return;
 
       if (hasConnection && currentState.isOffline) {
-        // Back online — refetch from API
         DebugLog.info('[CONNECTIVITY] Online — refreshing from API');
-        refresh();
+        _tryApiRefresh(settings, today);
       } else if (!hasConnection && !currentState.isOffline) {
-        // Lost connection — recalculate offline
         DebugLog.info('[CONNECTIVITY] Offline — switching to local calculation');
         _switchToOffline(settings);
       }
@@ -47,40 +47,37 @@ class PrayerTimesNotifier extends AsyncNotifier<PrayerTimes> {
 
     ref.onDispose(() => _connectivitySub?.cancel());
 
-    // Try cache first — must match location and fiqh
-    final today = DateTime.now();
+    // 1. Load cache instantly
     final locationValid = HiveService.isCacheValidForLocation(today, settings.latitude!, settings.longitude!);
     final cached = locationValid ? HiveService.loadCachedPrayerTimes(today) : null;
     if (cached != null) {
-      DebugLog.info('Cache hit: asr=${cached.asr}, asrHanafi=${cached.asrHanafi}, fiqh=${settings.fiqh}, source=${cached.source}');
-      final sunniValid = settings.fiqh == Fiqh.sunni && cached.asrHanafi != null;
-      final jafariValid = settings.fiqh == Fiqh.jafari && cached.asrHanafi == null;
-      if (sunniValid || jafariValid) {
-        // Prefer API-sourced cache — if cache is offline and we might have internet, refetch
-        if (cached.isOffline) {
-          DebugLog.info('Cache is offline-sourced — trying API first...');
-          try {
-            final times = await _fetchTimesFromApi(settings, today);
-            await HiveService.cachePrayerTimes(times, lat: settings.latitude, lng: settings.longitude);
-            NotificationService.scheduleAllPrayers(times: times, settings: settings);
-            return times;
-          } catch (_) {
-            DebugLog.info('API still unavailable — using offline cache');
-            NotificationService.scheduleAllPrayers(times: cached, settings: settings);
-            return cached;
-          }
-        }
+      final fiqhValid = settings.fiqh == Fiqh.sunni && cached.asrHanafi != null
+          || settings.fiqh == Fiqh.jafari && cached.asrHanafi == null;
+      if (fiqhValid) {
         NotificationService.scheduleAllPrayers(times: cached, settings: settings);
+        // 2. Fire background API refresh
+        _tryApiRefresh(settings, today);
         return cached;
       }
-      DebugLog.info('Cache mismatch for ${settings.fiqh}, refetching...');
     }
 
-    // Try API first, fall back to offline calculation
+    // 3. No valid cache: try API → adhan-dart → error
     final times = await _fetchTimesWithFallback(settings, today);
     await HiveService.cachePrayerTimes(times, lat: settings.latitude, lng: settings.longitude);
     NotificationService.scheduleAllPrayers(times: times, settings: settings);
     return times;
+  }
+
+  Future<void> _tryApiRefresh(UserSettings settings, DateTime date) async {
+    try {
+      final times = await _fetchTimesFromApi(settings, date);
+      await HiveService.cachePrayerTimes(times, lat: settings.latitude, lng: settings.longitude);
+      NotificationService.scheduleAllPrayers(times: times, settings: settings);
+      state = AsyncData(times);
+      DebugLog.info('Background API refresh succeeded');
+    } catch (_) {
+      DebugLog.info('Background API refresh failed — keeping cached data');
+    }
   }
 
   /// Try API → if fails → try adhan-dart → if fails → throw error

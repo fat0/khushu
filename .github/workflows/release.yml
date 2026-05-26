@@ -59,15 +59,6 @@ jobs:
         with:
           ruby-version: '3.2'
 
-      - name: Sync version to pubspec.yaml
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          VERSION="${{ needs.check-version.outputs.version }}"
-          BUILD=$(( $(gh release list --json tagName --jq 'length') + 1 ))
-          sed -i "s/^version: .*/version: ${VERSION}+${BUILD}/" pubspec.yaml
-          echo "Updated pubspec.yaml to ${VERSION}+${BUILD}"
-
       - run: flutter pub get
 
       - name: Decode keystore
@@ -77,7 +68,14 @@ jobs:
         env:
           KEYSTORE_PATH: /tmp/khushu-release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: flutter build appbundle --release
+        run: |
+          VERSION="${{ needs.check-version.outputs.version }}"
+          BUILD=$(( $(gh release list --json tagName --jq 'length') + 1 ))
+          flutter build appbundle --release \
+            --build-name="$VERSION" \
+            --build-number="$BUILD" \
+            --dart-define=APP_VERSION="$VERSION" \
+            --dart-define=APP_BUILD_NUMBER="$BUILD"
 
       - name: Rename AAB
         run: cp build/app/outputs/bundle/release/app-release.aab "khushu-v${{ needs.check-version.outputs.version }}.aab"

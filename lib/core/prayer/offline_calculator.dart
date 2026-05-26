@@ -1,6 +1,7 @@
 import 'package:adhan/adhan.dart' as adhan;
 import 'package:intl/intl.dart';
 import '../debug_log.dart';
+import '../location/timezone_util.dart';
 import '../models/prayer_times.dart';
 
 /// Calculates prayer times locally using the adhan-dart library.
@@ -44,23 +45,26 @@ class OfflineCalculator {
     params.madhab = adhan.Madhab.shafi;
     final times = adhan.PrayerTimes(coordinates, dateComponents, params);
 
+    String formatInZone(DateTime t) =>
+        fmt.format(TimezoneUtil.utcToZone(latitude, longitude, t.toUtc()));
+
     String? asrHanafi;
     if (isSunni) {
       // Hanafi Asr (school=1)
       final hanafiParams = _getCalculationParams(methodId);
       hanafiParams.madhab = adhan.Madhab.hanafi;
       final hanafiTimes = adhan.PrayerTimes(coordinates, dateComponents, hanafiParams);
-      asrHanafi = fmt.format(hanafiTimes.asr);
+      asrHanafi = formatInZone(hanafiTimes.asr);
     }
 
     final result = PrayerTimes(
-      fajr: fmt.format(times.fajr),
-      sunrise: fmt.format(times.sunrise),
-      dhuhr: fmt.format(times.dhuhr),
-      asr: fmt.format(times.asr),
+      fajr: formatInZone(times.fajr),
+      sunrise: formatInZone(times.sunrise),
+      dhuhr: formatInZone(times.dhuhr),
+      asr: formatInZone(times.asr),
       asrHanafi: asrHanafi,
-      maghrib: fmt.format(times.maghrib),
-      isha: fmt.format(times.isha),
+      maghrib: formatInZone(times.maghrib),
+      isha: formatInZone(times.isha),
       date: date,
       source: PrayerTimeSource.offline,
     );

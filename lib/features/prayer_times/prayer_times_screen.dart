@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/aladhan_api.dart';
 import '../../core/debug_log.dart';
 import '../../core/location/location_service.dart';
+import '../../core/location/bundled_city_service.dart';
+import '../../core/platform_utils.dart';
 import '../../core/location/region_detector.dart';
 import '../../core/location/timezone_util.dart';
 import '../../core/theme/app_colors.dart';
@@ -22,37 +24,93 @@ class PrayerTimesScreen extends ConsumerStatefulWidget {
   ConsumerState<PrayerTimesScreen> createState() => _PrayerTimesScreenState();
 }
 
-class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
+class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen>
+    with WidgetsBindingObserver {
   bool _checkedLocation = false;
+  bool _awaitingLocationSettings = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkLocation());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
+    if (lifecycle == AppLifecycleState.resumed && _awaitingLocationSettings) {
+      _awaitingLocationSettings = false;
+      _retryFromSettings();
+    }
+  }
+
+  Future<void> _retryFromSettings() async {
+    final perm = await Geolocator.checkPermission();
+    if (perm == LocationPermission.whileInUse ||
+        perm == LocationPermission.always) {
+      DebugLog.gps('Permission granted after settings, trying GPS...');
+      final result = await LocationService.getCurrentLocation();
+      if (result != null && mounted) {
+        final methodId = RegionDetector.detectMethod(result.latitude, result.longitude);
+        final notifier = ref.read(settingsProvider.notifier);
+        await notifier.setLocation(result.latitude, result.longitude, result.name);
+        await notifier.setMethodId(methodId);
+        if (mounted) Navigator.of(context).maybePop();
+        return;
+      }
+    }
+    // Still not granted — dialog will still be showing, user can try again
   }
 
   Future<void> _checkLocation() async {
     if (_checkedLocation) return;
     _checkedLocation = true;
     final settings = ref.read(settingsProvider);
+
+    try {
+      // Check current state first — on Android 12+ the OS remembers "Don't allow"
+      // across reinstalls, so requestPermission() silently returns deniedForever.
+      DebugLog.gps('First launch: checking location permission...');
+      var permission = await Geolocator.checkPermission();
+      DebugLog.gps('Location permission (check): $permission');
+
+      if (permission != LocationPermission.deniedForever) {
+        // Only show system dialog if not already permanently denied
+        permission = await Geolocator.requestPermission();
+        DebugLog.gps('Location permission (after request): $permission');
+      } else {
+        DebugLog.gps('Already deniedForever — skipping system dialog');
+      }
+
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        DebugLog.gpsWarning('Location permission denied');
+        if (settings.latitude == null || settings.longitude == null) {
+          if (mounted) _showLocationDialog();
+        }
+        return;
+      }
+    } catch (e) {
+      DebugLog.gpsError('_checkLocation error', e);
+      if (settings.latitude == null || settings.longitude == null) {
+        if (mounted) _showLocationDialog();
+      }
+      return;
+    }
+
+    // Permission granted
     if (settings.latitude != null && settings.longitude != null) {
       DebugLog.gps('Location already set: ${settings.locationName}');
       return;
     }
 
-    // Request location permission explicitly
-    DebugLog.gps('First launch: requesting location permission...');
-    final permission = await Geolocator.requestPermission();
-    DebugLog.gps('Location permission: $permission');
-
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      DebugLog.gpsWarning('Location permission denied — showing city dialog');
-      if (mounted) _showLocationDialog();
-      return;
-    }
-
-    // Permission granted — try GPS
+    // No saved location — try GPS
     DebugLog.gps('Trying GPS...');
     final result = await LocationService.getCurrentLocation();
 
@@ -77,7 +135,26 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => _LocationDialog(
-        onLocationSet: (result) {
+        onRequestLocation: () async {
+          final perm = await Geolocator.requestPermission();
+          if (perm == LocationPermission.whileInUse ||
+              perm == LocationPermission.always) {
+            final result = await LocationService.getCurrentLocation();
+            if (result != null && mounted) {
+              final methodId = RegionDetector.detectMethod(result.latitude, result.longitude);
+              final notifier = ref.read(settingsProvider.notifier);
+              await notifier.setLocation(result.latitude, result.longitude, result.name);
+              await notifier.setMethodId(methodId);
+              if (mounted) Navigator.of(context).pop();
+            }
+          } else {
+            // Permission denied again — open system settings
+            DebugLog.gps('Opening permission settings...');
+            _awaitingLocationSettings = true;
+            await openPermissionSettings();
+          }
+        },
+        onCitySet: (result) {
           final methodId = RegionDetector.detectMethod(result.latitude, result.longitude);
           final notifier = ref.read(settingsProvider.notifier);
           notifier.setLocation(result.latitude, result.longitude, result.name);
@@ -203,9 +280,13 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
 }
 
 class _LocationDialog extends StatefulWidget {
-  final void Function(LocationResult result) onLocationSet;
+  final VoidCallback onRequestLocation;
+  final void Function(LocationResult result) onCitySet;
 
-  const _LocationDialog({required this.onLocationSet});
+  const _LocationDialog({
+    required this.onRequestLocation,
+    required this.onCitySet,
+  });
 
   @override
   State<_LocationDialog> createState() => _LocationDialogState();
@@ -225,16 +306,25 @@ class _LocationDialogState extends State<_LocationDialog> {
       _error = null;
     });
 
+    // Try bundled cities first (offline)
+    final bundled = await BundledCityService.search(query);
+    if (bundled.isNotEmpty) {
+      if (!mounted) return;
+      widget.onCitySet(bundled.first);
+      return;
+    }
+
+    // Fall back to internet geocoding API
     final result = await LocationService.searchCity(query);
 
     if (!mounted) return;
 
     if (result != null) {
-      widget.onLocationSet(result);
+      widget.onCitySet(result);
     } else {
       setState(() {
         _searching = false;
-        _error = 'Could not find "$query". Try another city name.';
+        _error = 'Could not find "$query". Check your connection or try another city.';
       });
     }
   }
@@ -262,29 +352,84 @@ class _LocationDialogState extends State<_LocationDialog> {
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'We need your location to calculate accurate prayer times for your area.',
+            'Khushu needs your location to calculate accurate prayer times.',
             style: TextStyle(
               fontSize: 13,
               color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
             ),
           ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _controller,
-            enabled: !_searching,
-            decoration: InputDecoration(
-              hintText: 'Enter your city...',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
+          const SizedBox(height: 20),
+          ElevatedButton.icon(
+            onPressed: widget.onRequestLocation,
+            icon: const Icon(Icons.my_location, size: 18),
+            label: const Text('Enable GPS'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.sage,
+              foregroundColor: AppColors.cream,
+              padding: const EdgeInsets.symmetric(vertical: 12),
             ),
-            onSubmitted: (_) => _search(),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: Divider(color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text('or', style: TextStyle(
+                  fontSize: 12,
+                  color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
+                )),
+              ),
+              Expanded(child: Divider(color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Search for your city (requires internet)',
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  enabled: !_searching,
+                  decoration: InputDecoration(
+                    hintText: 'Enter your city...',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                  ),
+                  onSubmitted: (_) => _search(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _searching
+                  ? const SizedBox(
+                      height: 24,
+                      width: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : ElevatedButton(
+                      onPressed: _search,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.sage,
+                        foregroundColor: AppColors.cream,
+                      ),
+                      child: const Text('Find'),
+                    ),
+            ],
           ),
           if (_error != null)
             Padding(
@@ -296,22 +441,6 @@ class _LocationDialogState extends State<_LocationDialog> {
             ),
         ],
       ),
-      actions: [
-        _searching
-            ? const SizedBox(
-                height: 24,
-                width: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : ElevatedButton(
-                onPressed: _search,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.sage,
-                  foregroundColor: AppColors.cream,
-                ),
-                child: const Text('Find'),
-              ),
-      ],
     );
   }
 }
