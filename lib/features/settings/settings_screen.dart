@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../../core/location/location_service.dart';
 import '../../core/location/region_detector.dart';
 import '../../core/models/user_settings.dart';
@@ -168,6 +169,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
           ),
+
+          const SizedBox(height: 24),
+
+          // App Version
+          const _AppVersionTile(),
 
           const SizedBox(height: 24),
 
@@ -341,6 +347,39 @@ class _CalendarTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AppVersionTile extends StatelessWidget {
+  const _AppVersionTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<PackageInfo>(
+      future: PackageInfo.fromPlatform(),
+      builder: (context, snapshot) {
+        final version = snapshot.data?.version ?? '';
+        final buildNumber = snapshot.data?.buildNumber ?? '';
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Divider(color: Theme.of(context).brightness == Brightness.dark
+                ? AppColors.darkSecondary
+                : AppColors.lightSecondary),
+            const SizedBox(height: 8),
+            Text(
+              'Khushu v$version+$buildNumber',
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.darkSecondary
+                    : AppColors.lightSecondary,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
