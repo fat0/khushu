@@ -6,6 +6,7 @@ import '../../core/api/aladhan_api.dart';
 import '../../core/debug_log.dart';
 import '../../core/location/location_service.dart';
 import '../../core/location/bundled_city_service.dart';
+import '../../core/location/city_picker.dart';
 import '../../core/platform_utils.dart';
 import '../../core/location/region_detector.dart';
 import '../../core/location/timezone_util.dart';
@@ -310,7 +311,9 @@ class _LocationDialogState extends State<_LocationDialog> {
     final bundled = await BundledCityService.search(query);
     if (bundled.isNotEmpty) {
       if (!mounted) return;
-      widget.onCitySet(bundled.first);
+      final result = await pickCity(context, bundled);
+      if (result == null || !mounted) return;
+      widget.onCitySet(result);
       return;
     }
 
@@ -388,7 +391,7 @@ class _LocationDialogState extends State<_LocationDialog> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Search for your city (requires internet)',
+            'Search for your city',
             style: TextStyle(
               fontSize: 12,
               color: isDark ? AppColors.darkSecondary : AppColors.lightSecondary,

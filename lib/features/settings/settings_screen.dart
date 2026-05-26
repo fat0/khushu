@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/app_info.dart';
 import '../../core/location/location_service.dart';
 import '../../core/location/bundled_city_service.dart';
+import '../../core/location/city_picker.dart';
 import '../../core/location/region_detector.dart';
 import '../../core/models/user_settings.dart';
 import '../../core/theme/app_colors.dart';
@@ -217,7 +218,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     // Try bundled cities first (offline)
     final bundled = await BundledCityService.search(query);
     if (bundled.isNotEmpty) {
-      final result = bundled.first;
+      final result = await pickCity(context, bundled);
+      if (result == null) return;
       final method =
           RegionDetector.detectMethod(result.latitude, result.longitude);
       ref
