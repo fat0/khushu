@@ -12,19 +12,26 @@ An Islamic prayer app with a clean, simple interface to help you wherever you ar
 
 ## Features
 
-- **Accurate prayer times** for Sunni and Shia fiqhs via the [AlAdhan API](https://aladhan.com)
-- **Prayer guide** — tap any prayer to see rakat breakdown for your fiqh
-- **Auto-detect location** — GPS with manual city fallback
-- **Regional calculation methods** — auto-selects based on your location
+- **Accurate prayer times** — online via AlAdhan API or fully offline via adhan-dart
+- **Dual Asr calculation** — standard (Maliki, Hanbali, Shafi'i) and Hanafi
+- **Regional methods** — auto-selects ISNA, MWL, Umm Al-Qura, etc. based on location
+- **Prayer guide** — tap any prayer to see rakat breakdown for your fiqh (Sunni / Ja'fari)
+- **GPS auto-detect** — with bundled 33k-city offline search, no internet required
+- **Qibla compass** — dual-arrow with live magnetometer bearing and Ka'bah icon (requires internet)
+- **Hijri calendar** — switch between Gregorian and Islamic dates
+- **Adhan notifications** — per-prayer settings (Off / Sound / Adhan) with Doha recordings
 - **Light & dark mode** — follows your system theme
+- **Works fully offline** — prayer times and city search, no internet required
 
 ## Tech
 
 - **Flutter** (Dart) — cross-platform Android & iOS
 - **Riverpod** — state management
-- **Hive** — local caching (prayer times cached daily)
-- **AlAdhan API** — prayer time calculations
+- **Hive** — local caching
+- **adhan-dart** — offline prayer time calculations
+- **flutter_qiblah** — Qibla compass
 - **FVM** — Flutter version management
+- **Fastlane** — Play Store deployment
 
 ## Development
 
@@ -45,15 +52,14 @@ fvm flutter run
 fvm flutter test
 ```
 
+## Release
+
+See [docs/releasing.md](docs/releasing.md) for the release process.
+
 ## Roadmap
 
-1. **Prayer guide** — tap to see rakat counts per fiqh *(done)*
-2. Hijri calendar
-3. Adhan alerts with audio
-4. Offline prayer calculation (adhan-dart)
-5. Qibla compass
-6. Multi-language support
-7. App Store & Play Store release
+1. Multi-language support
+2. iOS release
 
 ## License
 
