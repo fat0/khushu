@@ -17,10 +17,10 @@ An Islamic prayer app with a clean, simple interface to help you wherever you ar
 - **Regional methods** — auto-selects ISNA, MWL, Umm Al-Qura, etc. based on location
 - **Prayer guide** — tap any prayer to see rakat breakdown for your fiqh (Sunni / Ja'fari)
 - **GPS auto-detect** — with bundled 33k-city offline search, no internet required
-- **Qibla compass** — dual-arrow with live magnetometer bearing and Ka'bah icon
+- **Qibla compass** — dual-arrow with live magnetometer bearing and Ka'bah icon (requires internet)
 - **Adhan notifications** — per-prayer settings (Off / Sound / Adhan) with Doha recordings
 - **Light & dark mode** — follows your system theme
-- **Works fully offline** — prayer times, city search, and Qibla all work without internet
+- **Works fully offline** — prayer times and city search, no internet required
 
 ## Tech
 
