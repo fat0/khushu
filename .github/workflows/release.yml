@@ -1,7 +1,6 @@
 name: Release Build
 
 on:
-  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -67,12 +66,12 @@ jobs:
 
       - name: Build signed AAB
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           KEYSTORE_PATH: /tmp/khushu-release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           VERSION="${{ needs.check-version.outputs.version }}"
-          BUILD=$(( $(gh release list --json tagName --jq 'length') + 1 ))
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION"
+          BUILD=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
           flutter build appbundle --release \
             --build-name="$VERSION" \
             --build-number="$BUILD" \
@@ -97,14 +96,25 @@ jobs:
             --notes-file CHANGELOG.md \
             "khushu-v${{ needs.check-version.outputs.version }}.aab"
 
+      - name: Deploy to Play Store (closed testing alpha)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PLAY_STORE_KEY: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          gh release download "v${{ needs.check-version.outputs.version }}" --pattern "*.aab" --clobber
+          AAB=$(ls *.aab | head -1)
+          echo "Deploying: $AAB"
+          gem install fastlane
+          echo "$PLAY_STORE_KEY" > /tmp/play-store-key.json
+          fastlane supply \
+            --aab "$AAB" \
+            --track alpha \
+            --package_name dev.khushu \
+            --json_key /tmp/play-store-key.json \
+            --skip_upload_metadata \
+            --skip_upload_images \
+            --skip_upload_screenshots
+
       - name: Clean up keystore
         if: always()
         run: rm -f /tmp/khushu-release.jks
-
-  deploy:
-    needs: [check-version, build-and-deploy]
-    if: success()
-    uses: ./.github/workflows/deploy-aab.yml
-    with:
-      version: ${{ needs.check-version.outputs.version }}
-    secrets: inherit

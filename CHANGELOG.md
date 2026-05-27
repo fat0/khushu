@@ -4,6 +4,12 @@ All notable changes to Khushu will be documented in this file.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/). Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] — 2026-05-26
+
+### Changed
+- Consolidated release and deploy into single workflow (no separate deploy-aab)
+- Semver-encoded version codes (1.3.1 → 10301)
+
 ## [1.3.0] — 2026-05-26
 
 ### Added
