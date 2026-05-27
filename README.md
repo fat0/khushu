@@ -18,6 +18,7 @@ An Islamic prayer app with a clean, simple interface to help you wherever you ar
 - **Prayer guide** — tap any prayer to see rakat breakdown for your fiqh (Sunni / Ja'fari)
 - **GPS auto-detect** — with bundled 33k-city offline search, no internet required
 - **Qibla compass** — dual-arrow with live magnetometer bearing and Ka'bah icon (requires internet)
+- **Hijri calendar** — switch between Gregorian and Islamic dates
 - **Adhan notifications** — per-prayer settings (Off / Sound / Adhan) with Doha recordings
 - **Light & dark mode** — follows your system theme
 - **Works fully offline** — prayer times and city search, no internet required
@@ -57,9 +58,8 @@ See [docs/releasing.md](docs/releasing.md) for the release process.
 
 ## Roadmap
 
-1. Hijri calendar
-2. Multi-language support
-3. iOS release
+1. Multi-language support
+2. iOS release
 
 ## License
 
